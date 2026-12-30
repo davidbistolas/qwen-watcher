@@ -1,0 +1,13 @@
+[project]
+name = "qwen-watcher"
+version = "0.1.0"
+description = "Local Qwen job worker and Vikunja watcher"
+requires-python = ">=3.12"
+dependencies = ["mcp==2.4.0"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
