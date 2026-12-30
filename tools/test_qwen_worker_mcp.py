@@ -37,6 +37,10 @@ class WorkerTests(unittest.TestCase):
             "p = pathlib.Path('sample.py')\n"
             "mode = os.environ.get('FAKE_OPENCODE_MODE', 'edit')\n"
             "if mode == 'wait': time.sleep(3)\n"
+            "if mode == 'ranges':\n"
+            " for offset, limit in [(120, 120), (300, 80), (255, 45)]:\n"
+            "  print(json.dumps({'type':'tool_use','part':{'tool':'read','state':"
+            "{'status':'completed','input':{'path':'sample.py','offset':offset,'limit':limit}}}}), flush=True)\n"
             "if mode == 'repeated':\n"
             " for _ in range(5):\n"
             "  print(json.dumps({'type':'tool_use','part':{'tool':'read','state':"
@@ -198,6 +202,14 @@ class WorkerTests(unittest.TestCase):
             result["warnings"],
             [{"code": "repeated_unchanged_reads", "path": "sample.py", "count": 5, "window": 50}],
         )
+
+    def test_consecutive_different_ranges_do_not_trigger_identical_read_guard(self):
+        os.environ["FAKE_OPENCODE_MODE"] = "ranges"
+        self.addCleanup(os.environ.pop, "FAKE_OPENCODE_MODE", None)
+        task_id = self.mod.start_task(str(self.repo), "Read ranges", ["sample.py"])["task_id"]
+        result = self.wait(task_id)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["tool_count"], 4)
 
     def test_cancel_queued_task(self):
         os.environ["FAKE_OPENCODE_MODE"] = "wait"

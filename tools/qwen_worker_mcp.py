@@ -743,8 +743,12 @@ def _finish(task_id: str, status: str, reason: str | None, exit_code: int | None
 
 
 def _record_event(
-    task_id: str, event: dict, last_read: tuple[str, int, int] | None, repeated: int, history: deque
-) -> tuple[tuple[str, int, int] | None, int, str | None]:
+    task_id: str,
+    event: dict,
+    last_read: tuple[str, int, int, object, object] | None,
+    repeated: int,
+    history: deque,
+) -> tuple[tuple[str, int, int, object, object] | None, int, str | None]:
     if event.get("type") == "error":
         return last_read, repeated, "OpenCode emitted an error"
     if event.get("type") != "tool_use":
@@ -767,12 +771,13 @@ def _record_event(
             target = Path(path) if Path(path).is_absolute() else worktree / path
             relative = target.resolve().relative_to(worktree.resolve()).as_posix()
             st = target.stat()
-            signature = (relative, st.st_size, st.st_mtime_ns)
+            file_signature = (relative, st.st_size, st.st_mtime_ns)
+            signature = (*file_signature, inp.get("offset"), inp.get("limit"))
         except (OSError, ValueError):
             history.append(None)
             return None, 0, None
-        history.append(signature)
-        if history.count(signature) == 5:
+        history.append(file_signature)
+        if history.count(file_signature) == 5:
             warnings_path = STATE_DIR / task_id / "warnings.json"
             try:
                 warnings = json.loads(warnings_path.read_text())
