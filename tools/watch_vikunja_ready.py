@@ -53,7 +53,9 @@ class CodeBlocks(HTMLParser):
 def dispatch_spec(description: str) -> dict:
     parser = CodeBlocks()
     parser.feed(description)
-    blocks = parser.blocks or re.findall(r"```(?:json)?\s*\n(.*?)\n```", description, re.S)
+    blocks = parser.blocks or re.findall(
+        r"^```[^\r\n]*\r?\n(.*?)^```[ \t]*\r?$", description, re.S | re.M
+    )
     specs = []
     for block in blocks:
         try:

@@ -60,6 +60,17 @@ class WatcherTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exactly one"):
             watcher.dispatch_spec("No worker block")
 
+    def test_markdown_fenced_examples_do_not_hide_the_execution_block(self) -> None:
+        description = (
+            "Example:\n\n```tsx\nsetMode('register');\n```\n\n"
+            '```json\n{"qwen_worker":{"allowed_paths":["src/file.ts"],'
+            '"checks":["test command"]}}\n```\n\n'
+            "Another example:\n\n```text\nhello\n```\n"
+        )
+        self.assertEqual(watcher.dispatch_spec(description)["allowed_paths"], ["src/file.ts"])
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            watcher.dispatch_spec(description + description)
+
     def test_picks_only_assigned_ready_story_once(self) -> None:
         board = FakeBoard([story(1, assigned=False), story(2)])
         with tempfile.TemporaryDirectory() as directory:
