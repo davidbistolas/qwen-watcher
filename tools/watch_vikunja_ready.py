@@ -16,6 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 import qwen_worker_mcp as worker
+import worktree_cleanup
 
 LOG = logging.getLogger("vikunja-ready")
 ACTIVE = {"reserved", "queued", "running"}
@@ -277,10 +278,12 @@ def poll(board: Board, repo: Path, state_path: Path, limit: int) -> None:
     write_state(state_path, state)
     if active or any(record["status"] == "reserved" for record in state.values()):
         return
+    if any(task["status"] in {"queued", "running"} for task in worker.list_tasks(limit=100)):
+        return
+    worktree_cleanup.cleanup(repo, state, buckets)
+    write_state(state_path, state)
     if temperature is None or temperature >= limit:
         LOG.warning("not starting a job: GPU temperature %s (limit %s)", temperature, limit)
-        return
-    if any(task["status"] in {"queued", "running"} for task in worker.list_tasks(limit=100)):
         return
     ready = next(bucket for bucket in buckets if bucket["id"] == lanes["Ready For Development"])
     for story in ready.get("tasks") or []:

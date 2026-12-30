@@ -57,6 +57,17 @@ successful jobs to Review and failed jobs to Blocked, and respects manual moves
 to other lanes. Moving a failed or cancelled story back to Ready requests a new
 attempt; completed attempts are not automatically retried.
 
+During idle polls, the watcher may remove one worktree belonging to a completed
+worker job only after its Vikunja story is marked done in Completed and its
+captured changes are verifiably present on the checkout's tracked upstream
+branch. It checks that the worktree still matches the saved diff and contains
+no unexpected ignored files; dependency directories and coverage reports may
+be removed with it. Failed, unreviewed, modified, locked and unverifiable
+worktrees are retained. Job records, logs, checks and saved diffs are retained.
+Only jobs still recorded in the watcher's state are eligible, so historical
+worktrees may need separate review. The upstream tracking ref must be refreshed
+by the normal Git workflow before newly merged changes can be recognized.
+
 Each Qwen story needs a complete, self-contained description: expected
 behavior, acceptance criteria, allowed paths, constraints and runnable checks.
 Include exactly one execution block, for example:
