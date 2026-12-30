@@ -57,6 +57,28 @@ successful jobs to Review and failed jobs to Blocked, and respects manual moves
 to other lanes. Moving a failed or cancelled story back to Ready requests a new
 attempt; completed attempts are not automatically retried.
 
+Each Qwen story needs a complete, self-contained description: expected
+behavior, acceptance criteria, allowed paths, constraints and runnable checks.
+Include exactly one execution block, for example:
+
+```json
+{
+  "qwen_worker": {
+    "allowed_paths": ["apps/example/src/"],
+    "checks": ["pnpm --filter example test"],
+    "required_commits": [],
+    "max_seconds": 3600,
+    "max_tool_calls": 160
+  }
+}
+```
+
+The directory slash is significant. Keep a story in Backlog until its required
+changes are merged and present in the local checkout; then replace or append
+`required_commits` with the actual 40-character merge SHAs before moving it to
+Ready. The example is illustrative and does not prescribe a project's checks.
+The watcher reads the story into the job prompt; Qwen does not update the board.
+
 The watcher requires a Vikunja token with project access, task read, comments,
 and bucket-move permissions. Keep the token in a restricted local file. Example:
 
