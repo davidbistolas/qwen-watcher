@@ -16,6 +16,7 @@ import signal
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from collections import deque
@@ -606,6 +607,7 @@ def start_task(
             )
         with database() as db:
             db.execute("UPDATE tasks SET worker_pid=? WHERE id=?", (proc.pid, task_id))
+        threading.Thread(target=proc.wait, name=f"qwen-worker-reap-{task_id}", daemon=True).start()
         _write_status_file(task_id)
     except OSError as exc:
         _finish(task_id, "failed", f"worker could not start: {type(exc).__name__}", None)
