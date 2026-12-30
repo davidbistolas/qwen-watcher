@@ -9,16 +9,17 @@ SQLite work board to coordinate file claims across linked worktrees.
 This repository was rebuilt after the previous local Strata directory was
 removed. The Vikunja watcher and its tests were recovered from local session
 records; the worker was reconstructed and is **not a byte-for-byte recovery** of
-the original. Unit, integration and a disposable live-Qwen smoke test have been
-run. Review the change and complete a controlled workstation cutover before
-relying on it for real work.
+the original. Unit and integration tests and a disposable live-Qwen smoke test
+have passed. The rebuilt watcher has been started on the original workstation;
+its first live Vikunja dispatch still needs review.
 
 The default state directory is deliberately separate from the old worker:
 `~/.local/state/qwen-watcher-rebuild`. The original job history, worktrees and
-logs remain under `~/.local/state/qwen-worker-mcp`; do not point two active
-installations at that state until the old workers and watcher are stopped and a
-rollback is prepared. A copy of the historical database was tested separately.
-State files and model prompts may be private and must never be committed.
+logs remain under `~/.local/state/qwen-worker-mcp`; the workstation registrations
+explicitly select that directory with `QWEN_WORKER_STATE_DIR`. Stop the old
+watcher before switching an installation to shared state and prepare a rollback.
+A copy of the historical database was tested separately. State files and model
+prompts may be private and must never be committed.
 
 ## Install and test
 
