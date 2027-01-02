@@ -34,6 +34,8 @@ class WorkerTests(unittest.TestCase):
         self.fake.write_text(
             "#!/usr/bin/env python3\n"
             "import json, os, pathlib, time\n"
+            "marker = os.environ.get('FAKE_TOKEN_MARKER')\n"
+            "if marker: pathlib.Path(marker).write_text(str('VIKUNJA_QWEN_TOKEN' in os.environ or 'VIKUNJA_QWEN_TOKEN_FILE' in os.environ))\n"
             "p = pathlib.Path('sample.py')\n"
             "mode = os.environ.get('FAKE_OPENCODE_MODE', 'edit')\n"
             "if mode == 'wait': time.sleep(3)\n"
@@ -127,6 +129,30 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(persisted["diff_path"], result["diff_path"])
         self.assertTrue(persisted["checks_path"].endswith("checks.log"))
         self.assertEqual((self.repo / "sample.py").read_text(), "answer = 1\n")
+
+    def test_direct_job_does_not_receive_vikunja_token(self):
+        marker = Path(self.temp.name) / "token-presence.txt"
+        token_file = Path(os.environ["VIKUNJA_QWEN_TOKEN_FILE"])
+        token_file.write_text("synthetic-test-token")
+        previous_token = os.environ.get("VIKUNJA_QWEN_TOKEN")
+        previous_marker = os.environ.get("FAKE_TOKEN_MARKER")
+        os.environ["VIKUNJA_QWEN_TOKEN"] = "synthetic-inherited-token"
+        os.environ["FAKE_TOKEN_MARKER"] = str(marker)
+
+        def restore():
+            for name, previous in (
+                ("VIKUNJA_QWEN_TOKEN", previous_token),
+                ("FAKE_TOKEN_MARKER", previous_marker),
+            ):
+                if previous is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = previous
+
+        self.addCleanup(restore)
+        task_id = self.mod.start_task(str(self.repo), "Make the edit", ["sample.py"])["task_id"]
+        self.assertEqual(self.wait(task_id)["status"], "completed")
+        self.assertEqual(marker.read_text(), "False")
 
     def test_out_of_scope_fails(self):
         task_id = self.mod.start_task(str(self.repo), "Make the edit", ["other.py"])["task_id"]

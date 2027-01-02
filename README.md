@@ -50,8 +50,12 @@ trusted agents; they are not a security sandbox for untrusted code or prompts.
 
 For a direct delegation, the orchestrator owns the story board. For a watcher
 job, the watcher fetches the complete story and manages the board itself; the
-worker tells Qwen not to access Vikunja or search for her file claim. The
-watcher only starts Qwen-assigned Ready stories, one at a time, after checking
+worker tells Qwen not to access Vikunja or search for her file claim. For both
+direct and watcher jobs, the worker removes `VIKUNJA_QWEN_TOKEN` and
+`VIKUNJA_QWEN_TOKEN_FILE` from the OpenCode process environment and does not
+read a token file for the model.
+This is a workflow safeguard, not a sandbox: other credentials or access paths
+must also be controlled. The watcher only starts Qwen-assigned Ready stories, one at a time, after checking
 required commit ancestry and GPU temperature. It records the attempt, moves
 successful jobs to Review and failed jobs to Blocked, and respects manual moves
 to other lanes. Moving a failed or cancelled story back to Ready requests a new

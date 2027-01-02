@@ -32,9 +32,6 @@ WORKER_OPENCODE_CONFIG = Path(
         "QWEN_WORKER_OPENCODE_CONFIG", Path.home() / ".config/opencode/qwen-worker-compaction.jsonc"
     )
 )
-VIKUNJA_QWEN_TOKEN_FILE = Path(
-    os.environ.get("VIKUNJA_QWEN_TOKEN_FILE", "/mnt/c/vikunja/secrets/qwen.token")
-)
 WATCHER_MANAGED_BOARD = "[WATCHER_MANAGED_BOARD]"
 MAX_LOG_BYTES = 20_000_000
 
@@ -803,12 +800,10 @@ def monitor(task_id: str, task: dict, worktree: Path) -> tuple[int | None, str |
     env = os.environ.copy()
     if WORKER_OPENCODE_CONFIG.is_file():
         env.setdefault("OPENCODE_CONFIG", str(WORKER_OPENCODE_CONFIG))
-    if task["prompt"].startswith(WATCHER_MANAGED_BOARD):
-        env.pop("VIKUNJA_QWEN_TOKEN", None)
-    elif VIKUNJA_QWEN_TOKEN_FILE.is_file():
-        token = VIKUNJA_QWEN_TOKEN_FILE.read_text(encoding="utf-8").strip()
-        if token:
-            env["VIKUNJA_QWEN_TOKEN"] = token
+    # Both direct and watcher jobs receive their full story from the
+    # orchestrator. Board access belongs to that orchestrator, not the model.
+    env.pop("VIKUNJA_QWEN_TOKEN", None)
+    env.pop("VIKUNJA_QWEN_TOKEN_FILE", None)
     prompt = build_worker_prompt(task)
     deadline = time.monotonic() + task["max_seconds"]
     event_path, stderr_path = (
